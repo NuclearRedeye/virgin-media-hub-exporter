@@ -14,7 +14,6 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -46,19 +45,22 @@ var reasons = func() []string {
 type Exporter struct {
 	statusURL string
 	client    *http.Client
-	hubLock   sync.Mutex                // one request at a time; the hub's web server is slow
+	timeout   time.Duration
+	hubSlot   chan struct{}             // one request at a time; the hub's web server is slow
 	failures  map[string]*atomic.Uint64 // by reason; keys fixed at creation
 }
 
 // New returns an Exporter for the hub at hubURL, such as http://192.168.100.1,
-// that waits up to timeout for each reply.
+// that gives each scrape up to timeout, including any wait for an earlier one.
 func New(hubURL string, timeout time.Duration) *Exporter {
 	// The hub is on the local network, so never through a proxy.
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = nil
 	e := &Exporter{
 		statusURL: strings.TrimRight(hubURL, "/") + statusPath,
-		client:    &http.Client{Timeout: timeout, Transport: transport},
+		client:    &http.Client{Transport: transport},
+		timeout:   timeout,
+		hubSlot:   make(chan struct{}, 1),
 		failures:  map[string]*atomic.Uint64{},
 	}
 	for _, r := range reasons {
@@ -76,9 +78,21 @@ func (e *Exporter) Handler() http.Handler {
 }
 
 func (e *Exporter) serveHub(w http.ResponseWriter, r *http.Request) {
+	// The GET route also takes HEAD, which mustn't cost a request to the hub.
+	if r.Method == http.MethodHead {
+		w.Header().Set("Content-Type", promtext.ContentType)
+		return
+	}
 	page, reason, err := e.scrape(r.Context())
 	if err != nil {
-		e.failures[reason].Add(1)
+		if r.Context().Err() != nil {
+			// The scraper gave up, which says nothing about the hub.
+			slog.Info("scrape abandoned", "error", err)
+			return
+		}
+		if c := e.failures[reason]; c != nil {
+			c.Add(1)
+		}
 		slog.Warn("scrape failed", "reason", reason, "error", err)
 		code := http.StatusBadGateway
 		if reason == reasonRender {
@@ -93,6 +107,8 @@ func (e *Exporter) serveHub(w http.ResponseWriter, r *http.Request) {
 
 // scrape returns the hub's metrics page, or why it couldn't.
 func (e *Exporter) scrape(ctx context.Context) (page []byte, reason string, err error) {
+	ctx, cancel := context.WithTimeout(ctx, e.timeout)
+	defer cancel()
 	reply, err := e.fetch(ctx)
 	if err != nil {
 		return nil, reasonFetch, err
@@ -104,7 +120,8 @@ func (e *Exporter) scrape(ctx context.Context) (page []byte, reason string, err 
 		if errors.As(err, &pe) {
 			return nil, string(pe.Reason), errors.New(pe.Detail)
 		}
-		return nil, string(hub.ReasonDecode), err
+		// Parse only returns *ParseError, so this is our bug.
+		return nil, reasonRender, err
 	}
 
 	var buf bytes.Buffer
@@ -122,8 +139,12 @@ func (e *Exporter) fetch(ctx context.Context) ([]byte, error) {
 	// As the hub's own page sends it: an empty form.
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
-	e.hubLock.Lock()
-	defer e.hubLock.Unlock()
+	select {
+	case e.hubSlot <- struct{}{}:
+		defer func() { <-e.hubSlot }()
+	case <-ctx.Done():
+		return nil, fmt.Errorf("waiting for an earlier request to the hub: %w", ctx.Err())
+	}
 	resp, err := e.client.Do(req)
 	if err != nil {
 		return nil, err

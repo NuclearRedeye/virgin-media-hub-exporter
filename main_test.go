@@ -16,6 +16,10 @@ func TestCheckFlags(t *testing.T) {
 		{"192.168.100.1", 10 * time.Second, false},
 		{"ftp://192.168.100.1", 10 * time.Second, false},
 		{"http://", 10 * time.Second, false},
+		{"http://192.168.100.1/admin", 10 * time.Second, false},
+		{"http://192.168.100.1/?x", 10 * time.Second, false},
+		{"http://192.168.100.1#a", 10 * time.Second, false},
+		{"http://user@192.168.100.1", 10 * time.Second, false},
 		{"http://192.168.100.1", 0, false},
 		{"http://192.168.100.1", -time.Second, false},
 	}

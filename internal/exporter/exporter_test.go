@@ -2,6 +2,7 @@ package exporter
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"flag"
 	"net/http"
@@ -130,7 +131,7 @@ func TestHubFailures(t *testing.T) {
 				table, _ := json.Marshal(rows)
 				f[20] = string(table)
 			}))
-		}, http.StatusInternalServerError, "render"},
+		}, http.StatusBadGateway, "value"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -184,6 +185,63 @@ func TestHubOneRequestAtATime(t *testing.T) {
 	wg.Wait()
 	if most.Load() != 1 {
 		t.Errorf("%d requests reached the hub at once, want 1", most.Load())
+	}
+}
+
+// blockingHub answers only when the request gives up, so every fetch takes the whole timeout.
+func blockingHub(t *testing.T, calls *atomic.Int32) *httptest.Server {
+	return fakeHub(t, func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		<-r.Context().Done()
+	})
+}
+
+func TestHubQueuedScrapeKeepsItsDeadline(t *testing.T) {
+	var calls atomic.Int32
+	e := New(blockingHub(t, &calls).URL, 100*time.Millisecond)
+
+	start := time.Now()
+	var wg sync.WaitGroup
+	for range 2 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if rec := get(t, e, "/hub"); rec.Code != http.StatusBadGateway {
+				t.Errorf("status = %d", rec.Code)
+			}
+		}()
+	}
+	wg.Wait()
+	// One timeout's worth, not two: the queued scrape's wait counts against its deadline.
+	if took := time.Since(start); took > 180*time.Millisecond {
+		t.Errorf("took %v", took)
+	}
+	if calls.Load() != 1 {
+		t.Errorf("hub asked %d times, want 1", calls.Load())
+	}
+	if !strings.Contains(get(t, e, "/metrics").Body.String(), `vmhub_scrape_errors_total{reason="fetch"} 2`) {
+		t.Error("both scrapes not counted as fetch failures")
+	}
+}
+
+func TestHubHeadDoesNotAskTheHub(t *testing.T) {
+	var calls atomic.Int32
+	e := New(blockingHub(t, &calls).URL, time.Second)
+	rec := httptest.NewRecorder()
+	e.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodHead, "/hub", nil))
+	if rec.Code != http.StatusOK || calls.Load() != 0 {
+		t.Errorf("status = %d, hub asked %d times", rec.Code, calls.Load())
+	}
+}
+
+func TestHubAbandonedScrapeIsNotCounted(t *testing.T) {
+	var calls atomic.Int32
+	e := New(blockingHub(t, &calls).URL, time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	e.Handler().ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/hub", nil).WithContext(ctx))
+	if !strings.Contains(get(t, e, "/metrics").Body.String(), `vmhub_scrape_errors_total{reason="fetch"} 0`) {
+		t.Error("an abandoned scrape was counted")
 	}
 }
 

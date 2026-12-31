@@ -255,6 +255,14 @@ func TestParseRejects(t *testing.T) {
 				})
 			})
 		}, ReasonValue},
+		{"duplicate channel ID", func(t *testing.T) []byte {
+			return edit(t, func(f []any) {
+				editTable(t, f, 21, func(rows [][]string) [][]string {
+					rows[1][0] = rows[0][0]
+					return rows
+				})
+			})
+		}, ReasonValue},
 		{"negative channel ID", func(t *testing.T) []byte {
 			return edit(t, func(f []any) {
 				editTable(t, f, 20, func(rows [][]string) [][]string {

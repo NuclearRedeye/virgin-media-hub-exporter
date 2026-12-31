@@ -63,8 +63,10 @@ func main() {
 
 func checkFlags(hubURL string, hubTimeout time.Duration) error {
 	u, err := url.Parse(hubURL)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return fmt.Errorf("-hub-url %q isn't an http or https URL, such as http://192.168.100.1", hubURL)
+	// Only a scheme and host, as the status page's path is added to it.
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil ||
+		(u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
+		return fmt.Errorf("-hub-url %q isn't just an http or https address, such as http://192.168.100.1", hubURL)
 	}
 	if hubTimeout <= 0 {
 		return fmt.Errorf("-hub-timeout %v must be more than 0", hubTimeout)
