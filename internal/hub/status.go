@@ -100,6 +100,9 @@ const (
 	ReasonValue Reason = "value"
 )
 
+// Reasons is every Reason, so callers can count each from the start.
+var Reasons = []Reason{ReasonDecode, ReasonShape, ReasonValue}
+
 // ParseError is why Parse rejected a response.
 type ParseError struct {
 	Reason Reason
@@ -203,9 +206,10 @@ func (p *parser) status(top row) Status {
 	ofdm := p.table(top, 23, "downstream OFDM", 11, 28)
 	ofdma := p.table(top, 24, "upstream OFDMA", 10, 27)
 
+	scqamIDs := map[int]bool{}
 	for _, r := range scqam {
 		s.SCQAM = append(s.SCQAM, SCQAMChannel{
-			ID:          r.int(0),
+			ID:          r.channelID(0, scqamIDs),
 			Frequency:   r.float(1),
 			Power:       r.float(2),
 			SNR:         r.float(3),
@@ -216,11 +220,12 @@ func (p *parser) status(top row) Status {
 			Uncorrected: r.uint(8),
 		})
 	}
+	atdmaIDs := map[int]bool{}
 	for _, r := range atdma {
 		r.match(3, symbolRate, "a symbol rate")
 		r.match(5, atdmaType, "an ATDMA channel type")
 		s.ATDMA = append(s.ATDMA, ATDMAChannel{
-			ID:         r.int(0),
+			ID:         r.channelID(0, atdmaIDs),
 			Frequency:  r.float(1),
 			Power:      r.float(2),
 			Modulation: r.match(4, modulation, "a modulation"),
@@ -230,13 +235,14 @@ func (p *parser) status(top row) Status {
 			T4Timeouts: r.uint(9),
 		})
 	}
+	ofdmIDs := map[int]bool{}
 	for _, r := range ofdm {
 		r.float(1) // channel width
 		r.match(2, fftType, "an FFT size")
 		r.int(3) // active subcarriers
 		r.int(5) // first active subcarrier
 		s.OFDM = append(s.OFDM, OFDMChannel{
-			ID:          r.int(0),
+			ID:          r.channelID(0, ofdmIDs),
 			Modulation:  r.match(4, modulation, "a modulation"),
 			Locked:      r.locked(6),
 			RxMER:       r.float(7),
@@ -245,6 +251,7 @@ func (p *parser) status(top row) Status {
 			Uncorrected: r.uint(10),
 		})
 	}
+	ofdmaIDs := map[int]bool{}
 	for _, r := range ofdma {
 		r.float(1) // channel width
 		r.match(3, fftType, "an FFT size")
@@ -252,7 +259,7 @@ func (p *parser) status(top row) Status {
 		r.int(6)   // active subcarriers
 		r.float(7) // the hub's header says first active subcarrier, though it's a decimal
 		s.OFDMA = append(s.OFDMA, OFDMAChannel{
-			ID:         r.int(0),
+			ID:         r.channelID(0, ofdmaIDs),
 			Power:      r.float(2),
 			Modulation: r.match(4, modulation, "a modulation"),
 			T3Timeouts: r.uint(8),
@@ -352,6 +359,16 @@ func (r row) uint(c int) uint64 {
 		r.fail(c, "a count")
 	}
 	return v
+}
+
+// channelID must be unique in its table, as each channel is its own series.
+func (r row) channelID(c int, seen map[int]bool) int {
+	id := r.int(c)
+	if seen[id] {
+		r.p.fail(ReasonValue, "%s, position %d: channel ID %q is already used by an earlier row", r.name, c, r.cols[c])
+	}
+	seen[id] = true
+	return id
 }
 
 func (r row) match(c int, re *regexp.Regexp, want string) string {
