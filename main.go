@@ -2,32 +2,72 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"flag"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
-	"github.com/NuclearRedeye/virgin-media-hub-exporter/internal/promtext"
+	"github.com/NuclearRedeye/virgin-media-hub-exporter/internal/exporter"
 )
 
 func main() {
-	listen := flag.String("listen-address", ":10069", "address to serve metrics on")
+	listen := flag.String("listen-address", ":10069", "address to serve /hub and /metrics on")
+	hubURL := flag.String("hub-url", "http://192.168.100.1", "the hub's address, as a URL")
+	hubTimeout := flag.Duration("hub-timeout", 10*time.Second, "how long to wait for the hub; keep it under the scrape timeout")
 	flag.Parse()
+	if err := checkFlags(*hubURL, *hubTimeout); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", promtext.ContentType)
-	})
-
+	// Long enough for a slow hub's error reply, and to finish a scrape on shutdown.
+	grace := *hubTimeout + 5*time.Second
 	server := &http.Server{
 		Addr:              *listen,
-		Handler:           mux,
+		Handler:           exporter.New(*hubURL, *hubTimeout).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
+		WriteTimeout:      grace,
+		// Longer than the scrape interval, so the scraper can reuse its connection.
+		IdleTimeout: 2 * time.Minute,
 	}
-	slog.Info("listening", "address", *listen)
-	if err := server.ListenAndServe(); err != nil {
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	defer stop()
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		<-ctx.Done()
+		stop() // a second signal stops at once
+		shutdown, cancel := context.WithTimeout(context.Background(), grace)
+		defer cancel()
+		if err := server.Shutdown(shutdown); err != nil {
+			slog.Warn("shutdown cut short", "error", err)
+		}
+	}()
+
+	slog.Info("listening", "address", *listen, "hub", *hubURL)
+	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		slog.Error("server stopped", "error", err)
 		os.Exit(1)
 	}
+	<-stopped
+	slog.Info("stopped")
+}
+
+func checkFlags(hubURL string, hubTimeout time.Duration) error {
+	u, err := url.Parse(hubURL)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return fmt.Errorf("-hub-url %q isn't an http or https URL, such as http://192.168.100.1", hubURL)
+	}
+	if hubTimeout <= 0 {
+		return fmt.Errorf("-hub-timeout %v must be more than 0", hubTimeout)
+	}
+	return nil
 }

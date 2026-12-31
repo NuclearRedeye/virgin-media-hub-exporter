@@ -100,6 +100,9 @@ const (
 	ReasonValue Reason = "value"
 )
 
+// Reasons is every Reason, so callers can count each from the start.
+var Reasons = []Reason{ReasonDecode, ReasonShape, ReasonValue}
+
 // ParseError is why Parse rejected a response.
 type ParseError struct {
 	Reason Reason

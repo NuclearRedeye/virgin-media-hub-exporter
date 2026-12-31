@@ -1,0 +1,332 @@
+# HELP vmhub_provisioning_state The hub's provisioning state; 6 or more means online.
+# TYPE vmhub_provisioning_state gauge
+vmhub_provisioning_state 6
+# HELP vmhub_network_access Whether the network gives the hub access (1) or not (0).
+# TYPE vmhub_network_access gauge
+vmhub_network_access 1
+# HELP vmhub_info The hub's DOCSIS version, boot file and primary downstream channel type.
+# TYPE vmhub_info gauge
+vmhub_info{docsis_version="3.1",boot_file="cmreg-vmdg640-xxx000-b.cm",primary_downstream_type="SC-QAM"} 1
+# HELP vmhub_service_flow_max_rate_bytes_per_second The maximum rate of the hub's primary service flow.
+# TYPE vmhub_service_flow_max_rate_bytes_per_second gauge
+vmhub_service_flow_max_rate_bytes_per_second{direction="downstream"} 6.25e+07
+vmhub_service_flow_max_rate_bytes_per_second{direction="upstream"} 6.25e+06
+# HELP vmhub_downstream_locked Whether a downstream channel is locked (1) or not (0).
+# TYPE vmhub_downstream_locked gauge
+vmhub_downstream_locked{channel_id="4",type="scqam"} 1
+vmhub_downstream_locked{channel_id="1",type="scqam"} 1
+vmhub_downstream_locked{channel_id="2",type="scqam"} 1
+vmhub_downstream_locked{channel_id="3",type="scqam"} 1
+vmhub_downstream_locked{channel_id="5",type="scqam"} 1
+vmhub_downstream_locked{channel_id="6",type="scqam"} 1
+vmhub_downstream_locked{channel_id="7",type="scqam"} 1
+vmhub_downstream_locked{channel_id="8",type="scqam"} 1
+vmhub_downstream_locked{channel_id="9",type="scqam"} 1
+vmhub_downstream_locked{channel_id="10",type="scqam"} 1
+vmhub_downstream_locked{channel_id="11",type="scqam"} 1
+vmhub_downstream_locked{channel_id="12",type="scqam"} 1
+vmhub_downstream_locked{channel_id="13",type="scqam"} 1
+vmhub_downstream_locked{channel_id="14",type="scqam"} 1
+vmhub_downstream_locked{channel_id="15",type="scqam"} 1
+vmhub_downstream_locked{channel_id="16",type="scqam"} 1
+vmhub_downstream_locked{channel_id="17",type="scqam"} 1
+vmhub_downstream_locked{channel_id="18",type="scqam"} 1
+vmhub_downstream_locked{channel_id="19",type="scqam"} 1
+vmhub_downstream_locked{channel_id="20",type="scqam"} 1
+vmhub_downstream_locked{channel_id="21",type="scqam"} 1
+vmhub_downstream_locked{channel_id="22",type="scqam"} 1
+vmhub_downstream_locked{channel_id="23",type="scqam"} 1
+vmhub_downstream_locked{channel_id="24",type="scqam"} 1
+vmhub_downstream_locked{channel_id="25",type="scqam"} 1
+vmhub_downstream_locked{channel_id="26",type="scqam"} 1
+vmhub_downstream_locked{channel_id="27",type="scqam"} 1
+vmhub_downstream_locked{channel_id="28",type="scqam"} 1
+vmhub_downstream_locked{channel_id="29",type="scqam"} 1
+vmhub_downstream_locked{channel_id="30",type="scqam"} 1
+vmhub_downstream_locked{channel_id="41",type="ofdm"} 1
+vmhub_downstream_locked{channel_id="42",type="ofdm"} 1
+# HELP vmhub_downstream_power_dbmv The power of a downstream channel; for OFDM, of its PLC.
+# TYPE vmhub_downstream_power_dbmv gauge
+vmhub_downstream_power_dbmv{channel_id="4",type="scqam"} 4.699997
+vmhub_downstream_power_dbmv{channel_id="1",type="scqam"} 4.699997
+vmhub_downstream_power_dbmv{channel_id="2",type="scqam"} 4.300003
+vmhub_downstream_power_dbmv{channel_id="3",type="scqam"} 4.599998
+vmhub_downstream_power_dbmv{channel_id="5",type="scqam"} 5.099998
+vmhub_downstream_power_dbmv{channel_id="6",type="scqam"} 5.300003
+vmhub_downstream_power_dbmv{channel_id="7",type="scqam"} 5.599998
+vmhub_downstream_power_dbmv{channel_id="8",type="scqam"} 5.900002
+vmhub_downstream_power_dbmv{channel_id="9",type="scqam"} 5.900002
+vmhub_downstream_power_dbmv{channel_id="10",type="scqam"} 5.699997
+vmhub_downstream_power_dbmv{channel_id="11",type="scqam"} 5.800003
+vmhub_downstream_power_dbmv{channel_id="12",type="scqam"} 5.900002
+vmhub_downstream_power_dbmv{channel_id="13",type="scqam"} 6.199997
+vmhub_downstream_power_dbmv{channel_id="14",type="scqam"} 6.5
+vmhub_downstream_power_dbmv{channel_id="15",type="scqam"} 7
+vmhub_downstream_power_dbmv{channel_id="16",type="scqam"} 7.400002
+vmhub_downstream_power_dbmv{channel_id="17",type="scqam"} 7.199997
+vmhub_downstream_power_dbmv{channel_id="18",type="scqam"} 6.900002
+vmhub_downstream_power_dbmv{channel_id="19",type="scqam"} 6.599998
+vmhub_downstream_power_dbmv{channel_id="20",type="scqam"} 6.900002
+vmhub_downstream_power_dbmv{channel_id="21",type="scqam"} 7.699997
+vmhub_downstream_power_dbmv{channel_id="22",type="scqam"} 8.099998
+vmhub_downstream_power_dbmv{channel_id="23",type="scqam"} 8.099998
+vmhub_downstream_power_dbmv{channel_id="24",type="scqam"} 7.800003
+vmhub_downstream_power_dbmv{channel_id="25",type="scqam"} 7.300003
+vmhub_downstream_power_dbmv{channel_id="26",type="scqam"} 7.5
+vmhub_downstream_power_dbmv{channel_id="27",type="scqam"} 7.900002
+vmhub_downstream_power_dbmv{channel_id="28",type="scqam"} 7.699997
+vmhub_downstream_power_dbmv{channel_id="29",type="scqam"} 7.5
+vmhub_downstream_power_dbmv{channel_id="30",type="scqam"} 7.699997
+vmhub_downstream_power_dbmv{channel_id="41",type="ofdm"} 9.7
+vmhub_downstream_power_dbmv{channel_id="42",type="ofdm"} 12.5
+# HELP vmhub_downstream_rxmer_db The receive modulation error ratio of a downstream channel.
+# TYPE vmhub_downstream_rxmer_db gauge
+vmhub_downstream_rxmer_db{channel_id="4",type="scqam"} 36.609653
+vmhub_downstream_rxmer_db{channel_id="1",type="scqam"} 37.355988
+vmhub_downstream_rxmer_db{channel_id="2",type="scqam"} 37.355988
+vmhub_downstream_rxmer_db{channel_id="3",type="scqam"} 36.609653
+vmhub_downstream_rxmer_db{channel_id="5",type="scqam"} 37.355988
+vmhub_downstream_rxmer_db{channel_id="6",type="scqam"} 37.636276
+vmhub_downstream_rxmer_db{channel_id="7",type="scqam"} 37.636276
+vmhub_downstream_rxmer_db{channel_id="8",type="scqam"} 37.355988
+vmhub_downstream_rxmer_db{channel_id="9",type="scqam"} 37.636276
+vmhub_downstream_rxmer_db{channel_id="10",type="scqam"} 38.605377
+vmhub_downstream_rxmer_db{channel_id="11",type="scqam"} 38.605377
+vmhub_downstream_rxmer_db{channel_id="12",type="scqam"} 38.983261
+vmhub_downstream_rxmer_db{channel_id="13",type="scqam"} 38.605377
+vmhub_downstream_rxmer_db{channel_id="14",type="scqam"} 38.605377
+vmhub_downstream_rxmer_db{channel_id="15",type="scqam"} 38.605377
+vmhub_downstream_rxmer_db{channel_id="16",type="scqam"} 38.605377
+vmhub_downstream_rxmer_db{channel_id="17",type="scqam"} 38.605377
+vmhub_downstream_rxmer_db{channel_id="18",type="scqam"} 38.605377
+vmhub_downstream_rxmer_db{channel_id="19",type="scqam"} 38.605377
+vmhub_downstream_rxmer_db{channel_id="20",type="scqam"} 38.605377
+vmhub_downstream_rxmer_db{channel_id="21",type="scqam"} 38.605377
+vmhub_downstream_rxmer_db{channel_id="22",type="scqam"} 38.605377
+vmhub_downstream_rxmer_db{channel_id="23",type="scqam"} 38.983261
+vmhub_downstream_rxmer_db{channel_id="24",type="scqam"} 38.983261
+vmhub_downstream_rxmer_db{channel_id="25",type="scqam"} 38.983261
+vmhub_downstream_rxmer_db{channel_id="26",type="scqam"} 38.605377
+vmhub_downstream_rxmer_db{channel_id="27",type="scqam"} 38.983261
+vmhub_downstream_rxmer_db{channel_id="28",type="scqam"} 38.605377
+vmhub_downstream_rxmer_db{channel_id="29",type="scqam"} 38.605377
+vmhub_downstream_rxmer_db{channel_id="30",type="scqam"} 38.983261
+vmhub_downstream_rxmer_db{channel_id="41",type="ofdm"} 41
+vmhub_downstream_rxmer_db{channel_id="42",type="ofdm"} 41
+# HELP vmhub_downstream_snr_db The signal-to-noise ratio of an SC-QAM downstream channel.
+# TYPE vmhub_downstream_snr_db gauge
+vmhub_downstream_snr_db{channel_id="4",type="scqam"} 36.609653
+vmhub_downstream_snr_db{channel_id="1",type="scqam"} 37.355988
+vmhub_downstream_snr_db{channel_id="2",type="scqam"} 37.355988
+vmhub_downstream_snr_db{channel_id="3",type="scqam"} 36.609653
+vmhub_downstream_snr_db{channel_id="5",type="scqam"} 37.355988
+vmhub_downstream_snr_db{channel_id="6",type="scqam"} 37.636276
+vmhub_downstream_snr_db{channel_id="7",type="scqam"} 37.636276
+vmhub_downstream_snr_db{channel_id="8",type="scqam"} 37.355988
+vmhub_downstream_snr_db{channel_id="9",type="scqam"} 37.636276
+vmhub_downstream_snr_db{channel_id="10",type="scqam"} 38.605377
+vmhub_downstream_snr_db{channel_id="11",type="scqam"} 38.605377
+vmhub_downstream_snr_db{channel_id="12",type="scqam"} 38.983261
+vmhub_downstream_snr_db{channel_id="13",type="scqam"} 38.605377
+vmhub_downstream_snr_db{channel_id="14",type="scqam"} 38.605377
+vmhub_downstream_snr_db{channel_id="15",type="scqam"} 38.605377
+vmhub_downstream_snr_db{channel_id="16",type="scqam"} 38.605377
+vmhub_downstream_snr_db{channel_id="17",type="scqam"} 38.605377
+vmhub_downstream_snr_db{channel_id="18",type="scqam"} 38.605377
+vmhub_downstream_snr_db{channel_id="19",type="scqam"} 38.605377
+vmhub_downstream_snr_db{channel_id="20",type="scqam"} 38.605377
+vmhub_downstream_snr_db{channel_id="21",type="scqam"} 38.605377
+vmhub_downstream_snr_db{channel_id="22",type="scqam"} 38.605377
+vmhub_downstream_snr_db{channel_id="23",type="scqam"} 38.983261
+vmhub_downstream_snr_db{channel_id="24",type="scqam"} 38.983261
+vmhub_downstream_snr_db{channel_id="25",type="scqam"} 38.983261
+vmhub_downstream_snr_db{channel_id="26",type="scqam"} 38.605377
+vmhub_downstream_snr_db{channel_id="27",type="scqam"} 38.983261
+vmhub_downstream_snr_db{channel_id="28",type="scqam"} 38.605377
+vmhub_downstream_snr_db{channel_id="29",type="scqam"} 38.605377
+vmhub_downstream_snr_db{channel_id="30",type="scqam"} 38.983261
+# HELP vmhub_downstream_frequency_hertz The centre frequency of an SC-QAM downstream channel.
+# TYPE vmhub_downstream_frequency_hertz gauge
+vmhub_downstream_frequency_hertz{channel_id="4",type="scqam"} 1.63e+08
+vmhub_downstream_frequency_hertz{channel_id="1",type="scqam"} 1.39e+08
+vmhub_downstream_frequency_hertz{channel_id="2",type="scqam"} 1.47e+08
+vmhub_downstream_frequency_hertz{channel_id="3",type="scqam"} 1.55e+08
+vmhub_downstream_frequency_hertz{channel_id="5",type="scqam"} 1.71e+08
+vmhub_downstream_frequency_hertz{channel_id="6",type="scqam"} 1.79e+08
+vmhub_downstream_frequency_hertz{channel_id="7",type="scqam"} 1.87e+08
+vmhub_downstream_frequency_hertz{channel_id="8",type="scqam"} 1.95e+08
+vmhub_downstream_frequency_hertz{channel_id="9",type="scqam"} 2.03e+08
+vmhub_downstream_frequency_hertz{channel_id="10",type="scqam"} 2.11e+08
+vmhub_downstream_frequency_hertz{channel_id="11",type="scqam"} 2.19e+08
+vmhub_downstream_frequency_hertz{channel_id="12",type="scqam"} 2.27e+08
+vmhub_downstream_frequency_hertz{channel_id="13",type="scqam"} 2.35e+08
+vmhub_downstream_frequency_hertz{channel_id="14",type="scqam"} 2.43e+08
+vmhub_downstream_frequency_hertz{channel_id="15",type="scqam"} 2.51e+08
+vmhub_downstream_frequency_hertz{channel_id="16",type="scqam"} 2.59e+08
+vmhub_downstream_frequency_hertz{channel_id="17",type="scqam"} 2.67e+08
+vmhub_downstream_frequency_hertz{channel_id="18",type="scqam"} 2.75e+08
+vmhub_downstream_frequency_hertz{channel_id="19",type="scqam"} 2.83e+08
+vmhub_downstream_frequency_hertz{channel_id="20",type="scqam"} 2.91e+08
+vmhub_downstream_frequency_hertz{channel_id="21",type="scqam"} 2.99e+08
+vmhub_downstream_frequency_hertz{channel_id="22",type="scqam"} 3.07e+08
+vmhub_downstream_frequency_hertz{channel_id="23",type="scqam"} 3.15e+08
+vmhub_downstream_frequency_hertz{channel_id="24",type="scqam"} 3.23e+08
+vmhub_downstream_frequency_hertz{channel_id="25",type="scqam"} 3.31e+08
+vmhub_downstream_frequency_hertz{channel_id="26",type="scqam"} 3.39e+08
+vmhub_downstream_frequency_hertz{channel_id="27",type="scqam"} 3.47e+08
+vmhub_downstream_frequency_hertz{channel_id="28",type="scqam"} 3.55e+08
+vmhub_downstream_frequency_hertz{channel_id="29",type="scqam"} 3.63e+08
+vmhub_downstream_frequency_hertz{channel_id="30",type="scqam"} 3.71e+08
+# HELP vmhub_downstream_corrected_total Codewords a downstream channel received with errors it corrected.
+# TYPE vmhub_downstream_corrected_total counter
+vmhub_downstream_corrected_total{channel_id="4",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="1",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="2",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="3",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="5",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="6",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="7",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="8",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="9",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="10",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="11",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="12",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="13",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="14",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="15",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="16",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="17",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="18",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="19",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="20",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="21",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="22",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="23",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="24",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="25",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="26",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="27",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="28",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="29",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="30",type="scqam"} 0
+vmhub_downstream_corrected_total{channel_id="41",type="ofdm"} 2.319293377e+09
+vmhub_downstream_corrected_total{channel_id="42",type="ofdm"} 4.238282617e+09
+# HELP vmhub_downstream_uncorrected_total Codewords a downstream channel received with errors it couldn't correct.
+# TYPE vmhub_downstream_uncorrected_total counter
+vmhub_downstream_uncorrected_total{channel_id="4",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="1",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="2",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="3",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="5",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="6",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="7",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="8",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="9",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="10",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="11",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="12",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="13",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="14",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="15",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="16",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="17",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="18",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="19",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="20",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="21",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="22",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="23",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="24",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="25",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="26",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="27",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="28",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="29",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="30",type="scqam"} 0
+vmhub_downstream_uncorrected_total{channel_id="41",type="ofdm"} 72
+vmhub_downstream_uncorrected_total{channel_id="42",type="ofdm"} 56417
+# HELP vmhub_upstream_power_dbmv The transmit power of an upstream channel.
+# TYPE vmhub_upstream_power_dbmv gauge
+vmhub_upstream_power_dbmv{channel_id="2",type="atdma"} 43.770599
+vmhub_upstream_power_dbmv{channel_id="3",type="atdma"} 43.520599
+vmhub_upstream_power_dbmv{channel_id="5",type="atdma"} 42.770599
+vmhub_upstream_power_dbmv{channel_id="4",type="atdma"} 43.270599
+vmhub_upstream_power_dbmv{channel_id="1",type="atdma"} 44.520599
+vmhub_upstream_power_dbmv{channel_id="6",type="ofdma"} 48.6
+# HELP vmhub_upstream_frequency_hertz The centre frequency of an ATDMA upstream channel.
+# TYPE vmhub_upstream_frequency_hertz gauge
+vmhub_upstream_frequency_hertz{channel_id="2",type="atdma"} 4.31e+07
+vmhub_upstream_frequency_hertz{channel_id="3",type="atdma"} 3.66e+07
+vmhub_upstream_frequency_hertz{channel_id="5",type="atdma"} 2.36e+07
+vmhub_upstream_frequency_hertz{channel_id="4",type="atdma"} 3.01e+07
+vmhub_upstream_frequency_hertz{channel_id="1",type="atdma"} 4.96e+07
+# HELP vmhub_upstream_t1_timeouts_total T1 timeouts on an upstream channel: no channel descriptor arrived.
+# TYPE vmhub_upstream_t1_timeouts_total counter
+vmhub_upstream_t1_timeouts_total{channel_id="2",type="atdma"} 0
+vmhub_upstream_t1_timeouts_total{channel_id="3",type="atdma"} 0
+vmhub_upstream_t1_timeouts_total{channel_id="5",type="atdma"} 0
+vmhub_upstream_t1_timeouts_total{channel_id="4",type="atdma"} 0
+vmhub_upstream_t1_timeouts_total{channel_id="1",type="atdma"} 0
+# HELP vmhub_upstream_t2_timeouts_total T2 timeouts on an upstream channel: no broadcast ranging opportunity arrived.
+# TYPE vmhub_upstream_t2_timeouts_total counter
+vmhub_upstream_t2_timeouts_total{channel_id="2",type="atdma"} 0
+vmhub_upstream_t2_timeouts_total{channel_id="3",type="atdma"} 0
+vmhub_upstream_t2_timeouts_total{channel_id="5",type="atdma"} 0
+vmhub_upstream_t2_timeouts_total{channel_id="4",type="atdma"} 0
+vmhub_upstream_t2_timeouts_total{channel_id="1",type="atdma"} 0
+# HELP vmhub_upstream_t3_timeouts_total T3 timeouts on an upstream channel: no ranging response arrived.
+# TYPE vmhub_upstream_t3_timeouts_total counter
+vmhub_upstream_t3_timeouts_total{channel_id="2",type="atdma"} 0
+vmhub_upstream_t3_timeouts_total{channel_id="3",type="atdma"} 0
+vmhub_upstream_t3_timeouts_total{channel_id="5",type="atdma"} 0
+vmhub_upstream_t3_timeouts_total{channel_id="4",type="atdma"} 0
+vmhub_upstream_t3_timeouts_total{channel_id="1",type="atdma"} 0
+vmhub_upstream_t3_timeouts_total{channel_id="6",type="ofdma"} 517
+# HELP vmhub_upstream_t4_timeouts_total T4 timeouts on an upstream channel: no unicast ranging opportunity arrived.
+# TYPE vmhub_upstream_t4_timeouts_total counter
+vmhub_upstream_t4_timeouts_total{channel_id="2",type="atdma"} 0
+vmhub_upstream_t4_timeouts_total{channel_id="3",type="atdma"} 0
+vmhub_upstream_t4_timeouts_total{channel_id="5",type="atdma"} 0
+vmhub_upstream_t4_timeouts_total{channel_id="4",type="atdma"} 0
+vmhub_upstream_t4_timeouts_total{channel_id="1",type="atdma"} 0
+vmhub_upstream_t4_timeouts_total{channel_id="6",type="ofdma"} 0
+# HELP vmhub_channel_info A channel's modulation, so a drop to a lower profile shows.
+# TYPE vmhub_channel_info gauge
+vmhub_channel_info{direction="downstream",channel_id="4",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="1",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="2",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="3",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="5",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="6",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="7",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="8",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="9",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="10",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="11",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="12",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="13",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="14",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="15",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="16",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="17",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="18",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="19",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="20",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="21",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="22",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="23",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="24",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="25",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="26",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="27",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="28",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="29",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="30",type="scqam",modulation="QAM256"} 1
+vmhub_channel_info{direction="downstream",channel_id="41",type="ofdm",modulation="QAM4096"} 1
+vmhub_channel_info{direction="downstream",channel_id="42",type="ofdm",modulation="QAM4096"} 1
+vmhub_channel_info{direction="upstream",channel_id="2",type="atdma",modulation="64QAM"} 1
+vmhub_channel_info{direction="upstream",channel_id="3",type="atdma",modulation="64QAM"} 1
+vmhub_channel_info{direction="upstream",channel_id="5",type="atdma",modulation="16QAM"} 1
+vmhub_channel_info{direction="upstream",channel_id="4",type="atdma",modulation="64QAM"} 1
+vmhub_channel_info{direction="upstream",channel_id="1",type="atdma",modulation="64QAM"} 1
+vmhub_channel_info{direction="upstream",channel_id="6",type="ofdma",modulation="QAM128"} 1
