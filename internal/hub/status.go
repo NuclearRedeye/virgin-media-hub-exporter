@@ -3,7 +3,8 @@
 // The response is a bare JSON array, so every value is found by its position.
 // Positions and column meanings come from the hub's own device_networkstatus page scripts.
 // Every position is checked for the form it should hold, so a firmware change that
-// reorders the response fails to parse rather than reporting wrong values.
+// reorders the response fails to parse rather than reporting wrong values. Event log
+// entries are checked only when read, so one in an unseen form can't cost the rest.
 package hub
 
 import (
@@ -32,8 +33,7 @@ type Status struct {
 	ATDMA []ATDMAChannel
 	OFDMA []OFDMAChannel
 
-	// Events is the hub's event log, newest first.
-	Events []Event
+	eventRows [][]string // read by Events
 }
 
 // SCQAMChannel is a DOCSIS 3.0 downstream channel.
@@ -124,13 +124,9 @@ var (
 	ofdmaType     = regexp.MustCompile(`^OFDMA$`)
 )
 
-// Parse checks and parses a network status response. Event times are read in loc,
-// since the hub gives none; nil means UTC. Any failed check rejects the whole
-// response with a *ParseError.
-func Parse(body []byte, loc *time.Location) (Status, error) {
-	if loc == nil {
-		loc = time.UTC
-	}
+// Parse checks and parses a network status response. Any failed check rejects the
+// whole response with a *ParseError.
+func Parse(body []byte) (Status, error) {
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.UseNumber()
 	var fields []any
@@ -160,7 +156,7 @@ func Parse(body []byte, loc *time.Location) (Status, error) {
 		return Status{}, p.err
 	}
 
-	status := p.status(top, loc)
+	status := p.status(top)
 	if p.err != nil {
 		return Status{}, p.err
 	}
@@ -178,7 +174,7 @@ func (p *parser) fail(reason Reason, format string, args ...any) {
 	}
 }
 
-func (p *parser) status(top row, loc *time.Location) Status {
+func (p *parser) status(top row) Status {
 	// Checked though not exported, so a reorder can't slip past them.
 	top.float(0)
 	top.float(1)
@@ -264,13 +260,32 @@ func (p *parser) status(top row, loc *time.Location) Status {
 		})
 	}
 	for _, r := range events {
-		s.Events = append(s.Events, Event{
+		s.eventRows = append(s.eventRows, r.cols)
+	}
+	return s
+}
+
+// Events checks and parses the hub's event log, newest first. Times are read in loc,
+// since the hub gives none; nil means UTC. Any failed check rejects the whole log
+// with a *ParseError.
+func (s Status) Events(loc *time.Location) ([]Event, error) {
+	if loc == nil {
+		loc = time.UTC
+	}
+	p := &parser{}
+	events := make([]Event, 0, len(s.eventRows))
+	for i, cols := range s.eventRows {
+		r := row{p: p, name: fmt.Sprintf("event log row %d", i), cols: cols}
+		events = append(events, Event{
 			Time:     r.eventTime(0, loc),
 			Priority: r.priority(1),
 			Message:  r.text(2),
 		})
 	}
-	return s
+	if p.err != nil {
+		return nil, p.err
+	}
+	return events, nil
 }
 
 // table decodes the JSON table held as a string at position field, checking each

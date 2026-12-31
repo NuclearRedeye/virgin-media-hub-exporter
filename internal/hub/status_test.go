@@ -30,7 +30,11 @@ func london(t *testing.T) *time.Location {
 }
 
 func TestParseFixture(t *testing.T) {
-	s, err := Parse(fixture(t), london(t))
+	s, err := Parse(fixture(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	events, err := s.Events(london(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,8 +45,8 @@ func TestParseFixture(t *testing.T) {
 		t.Errorf("scalars = %+v", s)
 	}
 
-	if len(s.SCQAM) != 30 || len(s.ATDMA) != 5 || len(s.OFDM) != 2 || len(s.OFDMA) != 1 || len(s.Events) != 50 {
-		t.Fatalf("row counts = %d, %d, %d, %d, %d", len(s.SCQAM), len(s.ATDMA), len(s.OFDM), len(s.OFDMA), len(s.Events))
+	if len(s.SCQAM) != 30 || len(s.ATDMA) != 5 || len(s.OFDM) != 2 || len(s.OFDMA) != 1 || len(events) != 50 {
+		t.Fatalf("row counts = %d, %d, %d, %d, %d", len(s.SCQAM), len(s.ATDMA), len(s.OFDM), len(s.OFDMA), len(events))
 	}
 	if got, want := s.SCQAM[0], (SCQAMChannel{
 		ID: 4, Frequency: 163e6, Power: 4.699997, SNR: 36.609653, RxMER: 36.609653,
@@ -67,7 +71,7 @@ func TestParseFixture(t *testing.T) {
 		t.Errorf("OFDMA[0] = %+v, want %+v", got, want)
 	}
 
-	first := s.Events[0]
+	first := events[0]
 	if want := time.Date(2024, 1, 4, 11, 33, 10, 0, london(t)); !first.Time.Equal(want) {
 		t.Errorf("Events[0].Time = %v, want %v", first.Time, want)
 	}
@@ -130,11 +134,15 @@ func TestParseOutage(t *testing.T) {
 		fields[2] = "Not Locked"
 		fields[4] = json.Number("1")
 	})
-	s, err := Parse(body, time.UTC)
+	s, err := Parse(body)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.ProvisioningState != 1 || len(s.SCQAM)+len(s.ATDMA)+len(s.OFDM)+len(s.OFDMA)+len(s.Events) != 0 {
+	events, err := s.Events(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.ProvisioningState != 1 || len(s.SCQAM)+len(s.ATDMA)+len(s.OFDM)+len(s.OFDMA)+len(events) != 0 {
 		t.Errorf("status = %+v", s)
 	}
 }
@@ -146,7 +154,7 @@ func TestParseUnlockedChannel(t *testing.T) {
 			return rows
 		})
 	})
-	s, err := Parse(body, time.UTC)
+	s, err := Parse(body)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,13 +163,17 @@ func TestParseUnlockedChannel(t *testing.T) {
 	}
 }
 
-func TestParseNilLocationIsUTC(t *testing.T) {
-	s, err := Parse(fixture(t), nil)
+func TestEventsNilLocationIsUTC(t *testing.T) {
+	s, err := Parse(fixture(t))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := time.Date(2024, 1, 4, 11, 33, 10, 0, time.UTC); !s.Events[0].Time.Equal(want) {
-		t.Errorf("Events[0].Time = %v, want %v", s.Events[0].Time, want)
+	events, err := s.Events(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := time.Date(2024, 1, 4, 11, 33, 10, 0, time.UTC); !events[0].Time.Equal(want) {
+		t.Errorf("events[0].Time = %v, want %v", events[0].Time, want)
 	}
 }
 
@@ -251,26 +263,18 @@ func TestParseRejects(t *testing.T) {
 				})
 			})
 		}, ReasonValue},
-		{"bad event time", func(t *testing.T) []byte {
+		{"event column added", func(t *testing.T) []byte {
 			return edit(t, func(f []any) {
 				editTable(t, f, 22, func(rows [][]string) [][]string {
-					rows[0][0] = "2026-12-31T11:33:10Z"
+					rows[0] = append(rows[0], "x")
 					return rows
 				})
 			})
-		}, ReasonValue},
-		{"priority out of range", func(t *testing.T) []byte {
-			return edit(t, func(f []any) {
-				editTable(t, f, 22, func(rows [][]string) [][]string {
-					rows[0][1] = "9"
-					return rows
-				})
-			})
-		}, ReasonValue},
+		}, ReasonShape},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := Parse(tt.body(t), time.UTC)
+			_, err := Parse(tt.body(t))
 			var pe *ParseError
 			if !errors.As(err, &pe) {
 				t.Fatalf("err = %v, want a *ParseError", err)
@@ -279,6 +283,38 @@ func TestParseRejects(t *testing.T) {
 			if pe.Reason != tt.reason {
 				t.Errorf("reason = %q (%v), want %q", pe.Reason, pe, tt.reason)
 			}
+		})
+	}
+}
+
+// Event values are checked by Events, not Parse, so a bad entry can't cost the channels.
+func TestEventsRejects(t *testing.T) {
+	tests := []struct {
+		name   string
+		change func(row []string)
+	}{
+		{"bad event time", func(row []string) { row[0] = "Time Not Established" }},
+		{"priority out of range", func(row []string) { row[1] = "9" }},
+		{"empty message", func(row []string) { row[2] = "" }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			body := edit(t, func(f []any) {
+				editTable(t, f, 22, func(rows [][]string) [][]string {
+					tt.change(rows[3])
+					return rows
+				})
+			})
+			s, err := Parse(body)
+			if err != nil {
+				t.Fatalf("Parse: %v", err)
+			}
+			_, err = s.Events(time.UTC)
+			var pe *ParseError
+			if !errors.As(err, &pe) || pe.Reason != ReasonValue {
+				t.Fatalf("Events err = %v, want a value *ParseError", err)
+			}
+			t.Log(pe)
 		})
 	}
 }
