@@ -1,0 +1,32 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "timezone": "Europe/London",
+  "dependencyDashboard": true,
+
+  "description": "Renovate's default gitAuthor is Mend-owned. Setting it keeps the commits attributable, and Renovate needs it to recognise its own branches as unmodified.",
+  "gitAuthor": "Renovate Bot <renovate@mneah.com>",
+
+  "packageRules": [
+    {
+      "description": "Pin to immutable digests, so the base image's security rebuilds arrive as digest updates.",
+      "matchManagers": ["dockerfile", "github-actions"],
+      "pinDigests": true
+    },
+    {
+      "description": "make test runs the Go tests, builds the image, runs it locked down and fetches /metrics, which is enough to trust a non-major base image update. Action updates stay manual: the PR check skips login and publish.",
+      "matchManagers": ["dockerfile"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
+      "automerge": true,
+      "automergeStrategy": "squash"
+    },
+    {
+      "description": "Go patch releases are fixes, so they automerge once make test passes. A Go minor, such as 1.27 to 1.28, is a new release and stays manual.",
+      "matchManagers": ["mise"],
+      "matchPackageNames": ["go"],
+      "matchUpdateTypes": ["patch"],
+      "automerge": true,
+      "automergeStrategy": "squash"
+    }
+  ]
+}
