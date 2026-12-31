@@ -6,6 +6,7 @@ ARCHES ?= amd64 arm64
 PORT ?= 10069
 
 GO := mise exec -- go
+GOFMT := mise exec -- gofmt
 COMMA := ,
 EMPTY :=
 SPACE := $(EMPTY) $(EMPTY)
@@ -39,9 +40,12 @@ build:
 	@echo "Building $(PROJECT):local..."
 	@docker buildx build --load --tag $(PROJECT):local .
 
-# Target that runs the Go checks, then checks the image serves its metrics.
+# Target that runs the Go checks (formatting, vet, tests), then checks the image serves its metrics.
 test:
 	@echo "Testing $(PROJECT)..."
+	@unformatted=$$($(GOFMT) -l .); if [ -n "$$unformatted" ]; then \
+		echo "Not gofmt-formatted:"; echo "$$unformatted"; exit 1; \
+	fi
 	@$(GO) vet ./...
 	@$(GO) test ./...
 	@$(MAKE) --no-print-directory build
