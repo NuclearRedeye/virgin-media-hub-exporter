@@ -1,4 +1,4 @@
-PROJECT := $(notdir $(CURDIR))
+PROJECT := virgin-media-hub-exporter
 REVISION := $(shell git rev-parse --short HEAD)
 IMAGE ?= ghcr.io/nuclearredeye/$(PROJECT)
 CHANNEL ?= main
@@ -10,6 +10,7 @@ COMMA := ,
 EMPTY :=
 SPACE := $(EMPTY) $(EMPTY)
 PLATFORMS := $(subst $(SPACE),$(COMMA),$(addprefix linux/,$(ARCHES)))
+HOST_ARCH := $(shell docker version --format '{{.Server.Arch}}')
 
 # Runs with the same restrictions the cluster will impose.
 DOCKER_RUN := docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges --publish $(PORT):10069
@@ -33,7 +34,8 @@ binaries:
 	done
 
 # Target that builds the image for this machine.
-build: binaries
+build:
+	@$(MAKE) --no-print-directory binaries ARCHES=$(HOST_ARCH)
 	@echo "Building $(PROJECT):local..."
 	@docker buildx build --load --tag $(PROJECT):local .
 
@@ -43,8 +45,8 @@ test:
 	@$(GO) vet ./...
 	@$(GO) test ./...
 	@$(MAKE) --no-print-directory build
-	@$(DOCKER_RUN) --detach --name $(PROJECT)-test $(PROJECT):local > /dev/null
-	@trap 'docker stop $(PROJECT)-test > /dev/null' EXIT; set -e; \
+	@trap 'docker stop $(PROJECT)-test > /dev/null 2>&1' EXIT INT TERM; set -e; \
+	$(DOCKER_RUN) --detach --name $(PROJECT)-test $(PROJECT):local > /dev/null; \
 	curl --silent --show-error --fail --retry 5 --retry-all-errors --retry-delay 1 \
 		--output /dev/null http://localhost:$(PORT)/metrics
 

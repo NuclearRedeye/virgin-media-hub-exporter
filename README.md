@@ -2,7 +2,9 @@
 
 Prometheus exporter for a Virgin Media Hub's cable line: channel lock, power, signal quality, error counters and timeouts. It also forwards the hub's event log as syslog.
 
-It reads the hub's status page, which needs no login, so it works in modem mode. Tested on a Hub 4 (Arris TG3492LG) in modem mode.
+It reads the hub's status page, which needs no login, so it works in modem mode.
+
+**Work in progress:** the image builds and runs, but serves no hub metrics yet.
 
 ## Development
 
