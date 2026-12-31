@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// A real Hub 4 response, with its MAC addresses and boot file's node code redacted.
+// A real Hub 4 response with identifying values made up: MACs, node code, flow IDs, rates and dates.
 func fixture(t *testing.T) []byte {
 	t.Helper()
 	body, err := os.ReadFile("testdata/networkstatus.json")
@@ -36,8 +36,8 @@ func TestParseFixture(t *testing.T) {
 	}
 
 	if s.ProvisioningState != 6 || !s.NetworkAccess || s.DOCSISVersion != "3.1" ||
-		s.BootFile != "cmreg-vmdg640-xxx000-b.cm" || s.DownstreamMaxRate != 1230000450 ||
-		s.UpstreamMaxRate != 110000274 || s.PrimaryDownstreamType != "SC-QAM" {
+		s.BootFile != "cmreg-vmdg640-xxx000-b.cm" || s.DownstreamMaxRate != 500000000 ||
+		s.UpstreamMaxRate != 50000000 || s.PrimaryDownstreamType != "SC-QAM" {
 		t.Errorf("scalars = %+v", s)
 	}
 
@@ -68,7 +68,7 @@ func TestParseFixture(t *testing.T) {
 	}
 
 	first := s.Events[0]
-	if want := time.Date(2026, 12, 31, 11, 33, 10, 0, london(t)); !first.Time.Equal(want) {
+	if want := time.Date(2024, 1, 4, 11, 33, 10, 0, london(t)); !first.Time.Equal(want) {
 		t.Errorf("Events[0].Time = %v, want %v", first.Time, want)
 	}
 	if first.Priority != 6 || !strings.HasPrefix(first.Message, "CM-STATUS message sent.") {
@@ -160,7 +160,7 @@ func TestParseNilLocationIsUTC(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := time.Date(2026, 12, 31, 11, 33, 10, 0, time.UTC); !s.Events[0].Time.Equal(want) {
+	if want := time.Date(2024, 1, 4, 11, 33, 10, 0, time.UTC); !s.Events[0].Time.Equal(want) {
 		t.Errorf("Events[0].Time = %v, want %v", s.Events[0].Time, want)
 	}
 }
