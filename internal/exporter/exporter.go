@@ -3,6 +3,7 @@
 // /hub scrapes the hub on each request, like a probe, and fails with a 5xx when the
 // hub can't be reached or its reply can't be trusted, so the scrape's up drops.
 // /metrics is about the exporter itself and keeps working while the hub doesn't.
+// With ForwardEvents, each scrape also sends the hub's new events as syslog.
 package exporter
 
 import (
@@ -46,8 +47,9 @@ type Exporter struct {
 	statusURL string
 	client    *http.Client
 	timeout   time.Duration
-	hubSlot   chan struct{}             // one request at a time; the hub's web server is slow
+	hubSlot   chan struct{}             // one scrape at a time; the hub's web server is slow
 	failures  map[string]*atomic.Uint64 // by reason; keys fixed at creation
+	events    *forwarder                // nil unless ForwardEvents was called
 }
 
 // New returns an Exporter for the hub at hubURL, such as http://192.168.100.1,
@@ -67,6 +69,20 @@ func New(hubURL string, timeout time.Duration) *Exporter {
 		e.failures[r] = &atomic.Uint64{}
 	}
 	return e
+}
+
+// ForwardEvents makes each scrape send the hub's new events to sender, reading
+// their times in loc, as the hub gives none. Call it before Handler.
+func (e *Exporter) ForwardEvents(sender Sender, loc *time.Location) {
+	e.events = newForwarder(sender, loc)
+}
+
+// Close makes a last attempt to send any queued events, until ctx is done.
+// Call it once no more scrapes can start.
+func (e *Exporter) Close(ctx context.Context) {
+	if e.events != nil {
+		e.events.close(ctx)
+	}
 }
 
 // Handler serves /hub and /metrics.
@@ -109,6 +125,13 @@ func (e *Exporter) serveHub(w http.ResponseWriter, r *http.Request) {
 func (e *Exporter) scrape(ctx context.Context) (page []byte, reason string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, e.timeout)
 	defer cancel()
+	// Held until the events are read too, so they're read in the order they were fetched.
+	select {
+	case e.hubSlot <- struct{}{}:
+		defer func() { <-e.hubSlot }()
+	case <-ctx.Done():
+		return nil, reasonFetch, fmt.Errorf("waiting for an earlier request to the hub: %w", ctx.Err())
+	}
 	reply, err := e.fetch(ctx)
 	if err != nil {
 		return nil, reasonFetch, err
@@ -122,6 +145,9 @@ func (e *Exporter) scrape(ctx context.Context) (page []byte, reason string, err 
 		}
 		// Parse only returns *ParseError, so this is our bug.
 		return nil, reasonRender, err
+	}
+	if e.events != nil {
+		e.events.read(status)
 	}
 
 	var buf bytes.Buffer
@@ -138,13 +164,6 @@ func (e *Exporter) fetch(ctx context.Context) ([]byte, error) {
 	}
 	// As the hub's own page sends it: an empty form.
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-
-	select {
-	case e.hubSlot <- struct{}{}:
-		defer func() { <-e.hubSlot }()
-	case <-ctx.Done():
-		return nil, fmt.Errorf("waiting for an earlier request to the hub: %w", ctx.Err())
-	}
 	resp, err := e.client.Do(req)
 	if err != nil {
 		return nil, err
@@ -171,6 +190,21 @@ func (e *Exporter) serveMetrics(w http.ResponseWriter, r *http.Request) {
 	pw.Family("vmhub_scrape_errors_total", promtext.Counter, "Scrapes of the hub that failed, by reason.")
 	for _, reason := range reasons {
 		pw.Sample(float64(e.failures[reason].Load()), promtext.Label{Name: "reason", Value: reason})
+	}
+	if f := e.events; f != nil {
+		for _, c := range []struct {
+			name, help string
+			value      *atomic.Uint64
+		}{
+			{"vmhub_events_sent_total", "Events from the hub's log sent as syslog.", &f.sent},
+			{"vmhub_events_send_errors_total", "Attempts to send events that failed; they're retried after the next scrape.", &f.sendErrors},
+			{"vmhub_events_dropped_total", "Events dropped unsent, as the queue was full.", &f.dropped},
+			{"vmhub_events_overlap_lost_total", "Reads of the event log that didn't overlap the last, so events between them may be missing.", &f.overlapLost},
+			{"vmhub_events_read_errors_total", "Reads of the event log that skipped an entry in an unexpected form.", &f.readErrors},
+		} {
+			pw.Family(c.name, promtext.Counter, c.help)
+			pw.Sample(float64(c.value.Load()))
+		}
 	}
 	if err := pw.Err(); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
