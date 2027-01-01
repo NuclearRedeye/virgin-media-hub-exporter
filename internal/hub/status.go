@@ -4,7 +4,7 @@
 // Positions and column meanings come from the hub's own device_networkstatus page scripts.
 // Every position is checked for the form it should hold, so a firmware change that
 // reorders the response fails to parse rather than reporting wrong values. Event log
-// entries are checked only when read, so one in an unseen form can't cost the rest.
+// entries are checked only when read, and one in an unseen form is skipped alone.
 package hub
 
 import (
@@ -273,26 +273,34 @@ func (p *parser) status(top row) Status {
 }
 
 // Events checks and parses the hub's event log, newest first. Times are read in loc,
-// since the hub gives none; nil means UTC. Any failed check rejects the whole log
-// with a *ParseError.
-func (s Status) Events(loc *time.Location) ([]Event, error) {
+// since the hub gives none; nil means UTC.
+//
+// An entry that fails a check is skipped, and the rest are still returned: after a
+// reboot, entries can lack a time until the hub's clock is set. skipped counts them,
+// and err is the first one's *ParseError.
+func (s Status) Events(loc *time.Location) (events []Event, skipped int, err error) {
 	if loc == nil {
 		loc = time.UTC
 	}
-	p := &parser{}
-	events := make([]Event, 0, len(s.eventRows))
+	events = make([]Event, 0, len(s.eventRows))
 	for i, cols := range s.eventRows {
+		p := &parser{}
 		r := row{p: p, name: fmt.Sprintf("event log row %d", i), cols: cols}
-		events = append(events, Event{
+		e := Event{
 			Time:     r.eventTime(0, loc),
 			Priority: r.priority(1),
 			Message:  r.text(2),
-		})
+		}
+		if p.err != nil {
+			skipped++
+			if err == nil {
+				err = p.err
+			}
+			continue
+		}
+		events = append(events, e)
 	}
-	if p.err != nil {
-		return nil, p.err
-	}
-	return events, nil
+	return events, skipped, err
 }
 
 // table decodes the JSON table held as a string at position field, checking each
