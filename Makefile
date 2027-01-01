@@ -40,14 +40,14 @@ build:
 	@echo "Building $(PROJECT):local..."
 	@docker buildx build --load --tag $(PROJECT):local .
 
-# Target that runs the Go checks (formatting, vet, tests), then checks the image serves its metrics.
+# Target that runs the Go checks (formatting, vet, tests with the race detector), then checks the image serves its metrics.
 test:
 	@echo "Testing $(PROJECT)..."
 	@unformatted=$$($(GOFMT) -l .); if [ -n "$$unformatted" ]; then \
 		echo "Not gofmt-formatted:"; echo "$$unformatted"; exit 1; \
 	fi
 	@$(GO) vet ./...
-	@$(GO) test ./...
+	@$(GO) test -race ./...
 	@$(MAKE) --no-print-directory build
 	@trap 'docker stop $(PROJECT)-test > /dev/null 2>&1' EXIT INT TERM; set -e; \
 	$(DOCKER_RUN) --detach --name $(PROJECT)-test $(PROJECT):local > /dev/null; \
