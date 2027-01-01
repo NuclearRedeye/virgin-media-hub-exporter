@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -34,7 +35,7 @@ func TestParseFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	events, err := s.Events(london(t))
+	events, _, err := s.Events(london(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +139,7 @@ func TestParseOutage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	events, err := s.Events(nil)
+	events, _, err := s.Events(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +169,7 @@ func TestEventsNilLocationIsUTC(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	events, err := s.Events(nil)
+	events, _, err := s.Events(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -295,8 +296,9 @@ func TestParseRejects(t *testing.T) {
 	}
 }
 
-// Event values are checked by Events, not Parse, so a bad entry can't cost the channels.
-func TestEventsRejects(t *testing.T) {
+// Event values are checked by Events, not Parse, so a bad entry can't cost the channels,
+// and it's skipped alone, so it can't cost the other entries either.
+func TestEventsSkipsOddEntries(t *testing.T) {
 	tests := []struct {
 		name   string
 		change func(row []string)
@@ -317,12 +319,21 @@ func TestEventsRejects(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Parse: %v", err)
 			}
-			_, err = s.Events(time.UTC)
+			events, skipped, err := s.Events(time.UTC)
 			var pe *ParseError
 			if !errors.As(err, &pe) || pe.Reason != ReasonValue {
 				t.Fatalf("Events err = %v, want a value *ParseError", err)
 			}
 			t.Log(pe)
+			// Every other entry is kept, in order.
+			whole, err := Parse(fixture(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			all, _, _ := whole.Events(time.UTC)
+			if want := slices.Delete(all, 3, 4); skipped != 1 || !slices.Equal(events, want) {
+				t.Errorf("got %d events, %d skipped; want the other %d, 1 skipped", len(events), skipped, len(want))
+			}
 		})
 	}
 }
