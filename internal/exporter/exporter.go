@@ -200,11 +200,12 @@ func (e *Exporter) serveMetrics(w http.ResponseWriter, r *http.Request) {
 			{"vmhub_events_send_errors_total", "Attempts to send events that failed; they're retried after the next scrape.", &f.sendErrors},
 			{"vmhub_events_dropped_total", "Events dropped unsent, as the queue was full.", &f.dropped},
 			{"vmhub_events_overlap_lost_total", "Reads of the event log that didn't overlap the last, so events between them may be missing.", &f.overlapLost},
-			{"vmhub_events_read_errors_total", "Reads of the event log that skipped an entry in an unexpected form.", &f.readErrors},
 		} {
 			pw.Family(c.name, promtext.Counter, c.help)
 			pw.Sample(float64(c.value.Load()))
 		}
+		pw.Family("vmhub_events_skipped", promtext.Gauge, "Entries in the event log skipped in the last read, as they're in an unexpected form.")
+		pw.Sample(float64(f.skipped.Load()))
 	}
 	if err := pw.Err(); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)

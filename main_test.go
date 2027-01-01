@@ -41,6 +41,9 @@ func TestEventsConfig(t *testing.T) {
 		{"logs", "superhub", "Europe/London", false},
 		{"logs:", "superhub", "Europe/London", false},
 		{":514", "superhub", "Europe/London", false},
+		{"logs:0", "superhub", "Europe/London", false},
+		{"logs:65536", "superhub", "Europe/London", false},
+		{"logs:syslog", "superhub", "Europe/London", false},
 		// Checked with forwarding off too, so a typo shows before it's turned on.
 		{"", "super hub", "Europe/London", false},
 		{"", "superhub", "Europe/Nowhere", false},

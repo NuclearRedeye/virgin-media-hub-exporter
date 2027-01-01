@@ -17,7 +17,7 @@ With `-syslog-address`, each scrape also sends the hub's new events as RFC 5424 
 
 - Events already in the log when the exporter starts aren't sent, as nothing is stored between runs; it logs how many it skipped.
 - A send that fails is retried after the next scrape, and queued events are sent once more on shutdown. A send that fails part-way is retried whole, so an event can arrive twice.
-- `/metrics` counts events sent and dropped, failed sends, and reads that didn't overlap the last, when events between them may be missing.
+- `/metrics` counts events sent and dropped, failed sends, and reads that didn't overlap the last, when events between them may be missing. It also shows how many entries the last read skipped, as they're in an unexpected form.
 
 | Flag | Default | |
 |---|---|---|

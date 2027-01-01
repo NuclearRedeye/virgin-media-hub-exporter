@@ -32,15 +32,18 @@ type forwarder struct {
 	// Read and written only inside the hub slot.
 	started     bool
 	lastSkipped int
+	lastSkipErr string
 
 	mu      sync.Mutex
 	queue   []syslog.Message
 	kick    chan struct{}
-	stop    context.CancelFunc // cancels ctx, ending run and any send in progress
+	quit    chan struct{}      // closed to end run after any send in progress
+	stop    context.CancelFunc // cancels ctx, cutting short any send in progress
 	ctx     context.Context
 	stopped chan struct{}
 
-	sent, sendErrors, dropped, overlapLost, readErrors atomic.Uint64
+	sent, sendErrors, dropped, overlapLost atomic.Uint64
+	skipped                                atomic.Int64 // in the last read
 }
 
 func newForwarder(sender Sender, loc *time.Location) *forwarder {
@@ -49,6 +52,7 @@ func newForwarder(sender Sender, loc *time.Location) *forwarder {
 		sender:  sender,
 		loc:     loc,
 		kick:    make(chan struct{}, 1),
+		quit:    make(chan struct{}),
 		stop:    stop,
 		ctx:     ctx,
 		stopped: make(chan struct{}),
@@ -63,12 +67,15 @@ func (f *forwarder) read(s hub.Status) {
 	// Kick even with nothing new, so a failed send is retried after each scrape.
 	defer f.kickSender()
 	log, skipped, err := s.Events(f.loc)
-	if skipped > 0 {
-		f.readErrors.Add(1)
+	f.skipped.Store(int64(skipped))
+	var skipErr string
+	if err != nil {
+		skipErr = err.Error()
 	}
-	// Logged on a change only, as an odd entry stays in the log for every scrape until it ages out.
-	if skipped != f.lastSkipped {
-		f.lastSkipped = skipped
+	// Logged on a change only, as an odd entry stays in the log for every scrape until
+	// it ages out. Its row number in the error moves as events are added, logging it again.
+	if skipped != f.lastSkipped || skipErr != f.lastSkipErr {
+		f.lastSkipped, f.lastSkipErr = skipped, skipErr
 		if skipped > 0 {
 			slog.Warn("event log entries skipped, as they're in an unexpected form", "skipped", skipped, "first", err)
 		}
@@ -128,36 +135,45 @@ func (f *forwarder) run() {
 		select {
 		case <-f.kick:
 			ctx, cancel := context.WithTimeout(f.ctx, sendTimeout)
-			f.flush(ctx)
+			// Not when cut short by close, which tries once more and logs how that went.
+			if n, err := f.flush(ctx); err != nil && f.ctx.Err() == nil {
+				slog.Warn("sending events failed; retrying after the next scrape", "events", n, "error", err)
+			}
 			cancel()
-		case <-f.ctx.Done():
+		case <-f.quit:
 			return
 		}
 	}
 }
 
-// flush sends the queue; on failure, it's put back ahead of anything queued meanwhile.
-func (f *forwarder) flush(ctx context.Context) {
+// flush sends the queue and returns how many it tried; on failure, they're put
+// back ahead of anything queued meanwhile.
+func (f *forwarder) flush(ctx context.Context) (int, error) {
 	f.mu.Lock()
 	batch := f.queue
 	f.queue = nil
 	f.mu.Unlock()
 	if len(batch) == 0 {
-		return
+		return 0, nil
 	}
 	if err := f.sender.Send(ctx, batch); err != nil {
 		f.sendErrors.Add(1)
-		slog.Warn("sending events failed; retrying after the next scrape", "events", len(batch), "error", err)
 		f.requeue(batch)
-		return
+		return len(batch), err
 	}
 	f.sent.Add(uint64(len(batch)))
+	return len(batch), nil
 }
 
-// close stops sending after each scrape, cutting short any send in progress, then
-// tries once more until ctx is done, as the next start skips events already in the hub's log.
+// close stops sending after each scrape, letting a send in progress finish until
+// ctx is done. It then tries once more, as the next start skips events already in the hub's log.
 func (f *forwarder) close(ctx context.Context) {
-	f.stop()
+	defer f.stop()
+	cut := context.AfterFunc(ctx, f.stop)
+	close(f.quit)
 	<-f.stopped
-	f.flush(ctx)
+	cut()
+	if n, err := f.flush(ctx); err != nil {
+		slog.Warn("sending events failed on shutdown; they're lost", "events", n, "error", err)
+	}
 }

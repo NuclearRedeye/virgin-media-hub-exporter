@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 	// Zone data built in, so -timezone doesn't depend on the image having it.
@@ -99,8 +100,10 @@ func checkFlags(hubURL string, hubTimeout time.Duration) error {
 // off, and returns a nil sender in that case.
 func eventsConfig(address, hostname, timezone string) (*syslog.Sender, *time.Location, error) {
 	if address != "" {
-		if host, port, err := net.SplitHostPort(address); err != nil || host == "" || port == "" {
-			return nil, nil, fmt.Errorf("-syslog-address %q isn't a host and port, such as logs:514", address)
+		host, port, err := net.SplitHostPort(address)
+		n, nerr := strconv.Atoi(port)
+		if err != nil || nerr != nil || host == "" || n < 1 || n > 65535 {
+			return nil, nil, fmt.Errorf("-syslog-address %q isn't a host and port number, such as logs:514", address)
 		}
 	}
 	sender, err := syslog.NewSender(address, hostname, "vmhub")
